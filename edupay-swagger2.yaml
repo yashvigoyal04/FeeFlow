@@ -1,0 +1,259 @@
+swagger: "2.0"
+info:
+  title: EduPay Backend API
+  description: Payment processing API for EduPay Platform using Razorpay integration
+  version: 1.0.0
+  contact:
+    name: EduPay Support
+    email: support@edupay.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+host: edupay-backend-v2-mailpit.apps.6874b89c8a3a4d1edcbc3a95.am1.techzone.ibm.com
+basePath: /
+schemes:
+  - http
+  - https
+
+consumes:
+  - application/json
+produces:
+  - application/json
+
+# Security for IBM API Connect
+securityDefinitions:
+  clientId:
+    type: apiKey
+    in: header
+    name: X-IBM-Client-Id
+    description: Client ID for API authentication
+
+# Global security requirement
+security:
+  - clientId: []
+
+paths:
+  /:
+    get:
+      summary: API Root Information
+      description: Returns basic information about the EduPay API
+      operationId: getApiInfo
+      tags:
+        - Information
+      security:
+        - clientId: []
+      responses:
+        200:
+          description: API information retrieved successfully
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: "EduPay Backend API is running!"
+              version:
+                type: string
+                example: "1.0.0"
+              endpoints:
+                type: object
+                properties:
+                  health:
+                    type: string
+                    example: "/api/health"
+                  info:
+                    type: string
+                    example: "/api/info"
+                  createOrder:
+                    type: string
+                    example: "/api/create-order (POST)"
+
+  /api/health:
+    get:
+      summary: Health Check
+      description: Returns the health status of the API
+      operationId: healthCheck
+      tags:
+        - Health
+      security:
+        - clientId: []
+      responses:
+        200:
+          description: API is healthy
+          schema:
+            type: string
+            example: "OK"
+        500:
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/Error'
+
+  /api/info:
+    get:
+      summary: API Information
+      description: Returns detailed information about the API
+      operationId: getApiInformation
+      tags:
+        - Information
+      security:
+        - clientId: []
+      responses:
+        200:
+          description: API information retrieved successfully
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+                example: "EduPay Backend API"
+              version:
+                type: string
+                example: "1.0.0"
+              status:
+                type: string
+                example: "running"
+              endpoints:
+                type: object
+                properties:
+                  health:
+                    type: string
+                    example: "/api/health"
+                  createOrder:
+                    type: string
+                    example: "/api/create-order (POST)"
+                  info:
+                    type: string
+                    example: "/api/info"
+              deployment:
+                type: string
+                example: "OpenShift"
+              timestamp:
+                type: string
+                format: date-time
+                example: "2025-07-24T05:26:38.202Z"
+
+  /api/create-order:
+    post:
+      summary: Create Payment Order
+      description: Creates a new payment order using Razorpay
+      operationId: createOrder
+      tags:
+        - Payments
+      security:
+        - clientId: []
+      parameters:
+        - in: body
+          name: orderRequest
+          description: Order creation request
+          required: true
+          schema:
+            type: object
+            required:
+              - amount
+              - currency
+            properties:
+              amount:
+                type: number
+                description: Amount in smallest currency unit (e.g., paise for INR)
+                example: 100
+                minimum: 1
+              currency:
+                type: string
+                description: Currency code (ISO 4217)
+                example: "INR"
+                enum: ["INR", "USD", "EUR"]
+              receipt:
+                type: string
+                description: Receipt identifier for the order
+                example: "receipt_001"
+                maxLength: 40
+              notes:
+                type: object
+                description: Additional notes for the order
+                example:
+                  student_id: "12345"
+                  course: "Mathematics"
+      responses:
+        200:
+          description: Order created successfully
+          schema:
+            type: object
+            properties:
+              orderId:
+                type: string
+                description: Razorpay order ID
+                example: "order_QwmxcvRAps6GnB"
+        400:
+          description: Bad request - Invalid input
+          schema:
+            $ref: '#/definitions/Error'
+        500:
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/Error'
+    get:
+      summary: Create Payment Order (API Connect Workaround)
+      description: Creates a new payment order using query parameters (workaround for API Connect body forwarding issues)
+      operationId: createOrderGet
+      tags:
+        - Payments
+      security:
+        - clientId: []
+      parameters:
+        - in: query
+          name: amount
+          description: Amount in smallest currency unit (e.g., paise for INR)
+          required: true
+          type: number
+          minimum: 1
+          example: 100
+        - in: query
+          name: currency
+          description: Currency code (ISO 4217)
+          required: true
+          type: string
+          enum: ["INR", "USD", "EUR"]
+          example: "INR"
+      responses:
+        200:
+          description: Order created successfully
+          schema:
+            type: object
+            properties:
+              orderId:
+                type: string
+                description: Razorpay order ID
+                example: "order_QwmxcvRAps6GnB"
+        400:
+          description: Bad request - Invalid input
+          schema:
+            $ref: '#/definitions/Error'
+        500:
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/Error'
+
+definitions:
+  Error:
+    type: object
+    properties:
+      error:
+        type: string
+        description: Error message
+        example: "Invalid request parameters"
+      code:
+        type: string
+        description: Error code
+        example: "INVALID_REQUEST"
+      details:
+        type: string
+        description: Additional error details
+        example: "Amount must be greater than 0"
+
+tags:
+  - name: Information
+    description: API information and status endpoints
+  - name: Health
+    description: Health check endpoints
+  - name: Payments
+    description: Payment processing endpoints

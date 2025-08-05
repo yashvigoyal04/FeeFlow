@@ -1,0 +1,207 @@
+swagger: '2.0'
+info:
+  x-ibm-name: edupay-backend-api
+  title: EduPay Backend API
+  version: 1.0.0
+  description: >-
+    Payment processing API for EduPay Platform using Razorpay integration.
+    Provides secure order creation, health checks, and API information endpoints.
+  contact:
+    name: EduPay Support
+    email: support@edupay.com
+  license:
+    name: MIT
+    url: 'https://opensource.org/licenses/MIT'
+
+schemes:
+  - http
+  - https
+
+host: $(catalog.host)
+basePath: /
+
+consumes:
+  - application/json
+produces:
+  - application/json
+  - text/plain
+
+securityDefinitions:
+  clientIdHeader:
+    type: apiKey
+    in: header
+    name: X-IBM-Client-Id
+  clientSecretHeader:
+    type: apiKey
+    in: header
+    name: X-IBM-Client-Secret
+
+security:
+  - clientIdHeader: []
+
+x-ibm-configuration:
+  testable: true
+  enforced: true
+  cors:
+    enabled: true
+  assembly:
+    execute:
+      - invoke:
+          target-url: 'http://edupay-backend-mailpit.apps.6874b89c8a3a4d1edcbc3a95.am1.techzone.ibm.com$(request.path)$(request.search)'
+          tls-profile: ''
+          secure-gateway: false
+          header-control:
+            type: blacklist
+            values: []
+          parameter-control:
+            type: whitelist
+            values: []
+  gateway: datapower-api-gateway
+  properties:
+    backend-url:
+      value: 'http://edupay-backend-mailpit.apps.6874b89c8a3a4d1edcbc3a95.am1.techzone.ibm.com'
+      description: Backend service URL
+      encoded: false
+  catalogs:
+    apic-dev:
+      properties:
+        backend-url: 'http://edupay-backend-mailpit.apps.6874b89c8a3a4d1edcbc3a95.am1.techzone.ibm.com'
+    apic-prod:
+      properties:
+        backend-url: 'http://edupay-backend-mailpit.apps.6874b89c8a3a4d1edcbc3a95.am1.techzone.ibm.com'
+
+paths:
+  /:
+    get:
+      responses:
+        '200':
+          description: API information retrieved successfully
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+              version:
+                type: string
+              endpoints:
+                type: object
+      summary: API Root Information
+      operationId: getApiInfo
+      tags:
+        - Information
+
+  /api/health:
+    get:
+      responses:
+        '200':
+          description: API is healthy
+          schema:
+            type: string
+      summary: Health Check
+      operationId: healthCheck
+      tags:
+        - Health
+
+  /api/info:
+    get:
+      responses:
+        '200':
+          description: API information retrieved successfully
+          schema:
+            type: object
+            properties:
+              name:
+                type: string
+              version:
+                type: string
+              status:
+                type: string
+              endpoints:
+                type: object
+              deployment:
+                type: string
+              timestamp:
+                type: string
+                format: date-time
+      summary: API Information
+      operationId: getDetailedInfo
+      tags:
+        - Information
+
+  /api/create-order:
+    post:
+      responses:
+        '200':
+          description: Order created successfully
+          schema:
+            type: object
+            properties:
+              orderId:
+                type: string
+        '400':
+          description: Bad request - missing required fields
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+        '500':
+          description: Internal server error
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+      summary: Create Payment Order
+      operationId: createOrder
+      parameters:
+        - name: body
+          in: body
+          required: true
+          schema:
+            type: object
+            required:
+              - amount
+              - currency
+            properties:
+              amount:
+                type: number
+                description: Amount in smallest currency unit
+                minimum: 1
+              currency:
+                type: string
+                description: Currency code
+                enum:
+                  - INR
+                  - USD
+                  - EUR
+                  - GBP
+              receipt:
+                type: string
+                description: Receipt identifier
+                maxLength: 40
+              notes:
+                type: object
+                description: Additional notes
+      tags:
+        - Payments
+
+definitions:
+  Error:
+    type: object
+    properties:
+      error:
+        type: string
+      code:
+        type: string
+      timestamp:
+        type: string
+        format: date-time
+
+tags:
+  - name: Health
+    description: Health check endpoints
+  - name: Information
+    description: API information endpoints
+  - name: Payments
+    description: Payment processing endpoints

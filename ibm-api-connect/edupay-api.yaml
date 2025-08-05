@@ -1,0 +1,495 @@
+swagger: '2.0'
+info:
+  title: EduPay Platform API
+  description: Student fee payment platform API for IBM API Connect
+  version: 1.0.0
+  contact:
+    name: EduPay Support
+    email: support@edupay.com
+host: api.edupay.com
+basePath: /v1
+schemes:
+  - https
+consumes:
+  - application/json
+produces:
+  - application/json
+
+securityDefinitions:
+  Bearer:
+    type: apiKey
+    name: Authorization
+    in: header
+    description: JWT Bearer token
+
+paths:
+  /auth/login:
+    post:
+      summary: User authentication
+      description: Authenticate student or admin user
+      operationId: loginUser
+      tags:
+        - Authentication
+      parameters:
+        - name: credentials
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/LoginRequest'
+      responses:
+        200:
+          description: Login successful
+          schema:
+            $ref: '#/definitions/LoginResponse'
+        401:
+          description: Invalid credentials
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        400:
+          description: Bad request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /auth/logout:
+    post:
+      summary: User logout
+      description: Logout current user session
+      operationId: logoutUser
+      tags:
+        - Authentication
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: Logout successful
+          schema:
+            $ref: '#/definitions/SuccessResponse'
+
+  /students:
+    post:
+      summary: Create new student
+      description: Create a new student account (Admin only)
+      operationId: createStudent
+      tags:
+        - Student Management
+      security:
+        - Bearer: []
+      parameters:
+        - name: student
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/CreateStudentRequest'
+      responses:
+        201:
+          description: Student created successfully
+          schema:
+            $ref: '#/definitions/StudentResponse'
+        400:
+          description: Invalid input
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        403:
+          description: Forbidden - Admin access required
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /students/{studentId}/fees:
+    get:
+      summary: Get student fees
+      description: Retrieve all fees for a specific student
+      operationId: getStudentFees
+      tags:
+        - Fee Management
+      security:
+        - Bearer: []
+      parameters:
+        - name: studentId
+          in: path
+          required: true
+          type: string
+          description: Student ID
+        - name: status
+          in: query
+          type: string
+          enum: [pending, paid, overdue]
+          description: Filter by payment status
+      responses:
+        200:
+          description: Fees retrieved successfully
+          schema:
+            $ref: '#/definitions/FeesResponse'
+        404:
+          description: Student not found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /payments/create-order:
+    post:
+      summary: Create payment order
+      description: Create a new payment order with Razorpay
+      operationId: createPaymentOrder
+      tags:
+        - Payment Processing
+      security:
+        - Bearer: []
+      parameters:
+        - name: order
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/CreateOrderRequest'
+      responses:
+        200:
+          description: Order created successfully
+          schema:
+            $ref: '#/definitions/OrderResponse'
+        400:
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /payments/verify:
+    post:
+      summary: Verify payment
+      description: Verify payment with Razorpay signature
+      operationId: verifyPayment
+      tags:
+        - Payment Processing
+      security:
+        - Bearer: []
+      parameters:
+        - name: verification
+          in: body
+          required: true
+          schema:
+            $ref: '#/definitions/VerifyPaymentRequest'
+      responses:
+        200:
+          description: Payment verified successfully
+          schema:
+            $ref: '#/definitions/PaymentVerificationResponse'
+        400:
+          description: Invalid payment verification
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /admin/payments:
+    get:
+      summary: Get all payment records
+      description: Retrieve all payment records with filtering (Admin only)
+      operationId: getAllPayments
+      tags:
+        - Admin Operations
+      security:
+        - Bearer: []
+      parameters:
+        - name: page
+          in: query
+          type: integer
+          default: 1
+          description: Page number
+        - name: limit
+          in: query
+          type: integer
+          default: 20
+          description: Items per page
+        - name: status
+          in: query
+          type: string
+          enum: [pending, paid, overdue]
+          description: Filter by payment status
+        - name: standard
+          in: query
+          type: string
+          description: Filter by student standard
+        - name: search
+          in: query
+          type: string
+          description: Search by student name or roll number
+      responses:
+        200:
+          description: Payment records retrieved successfully
+          schema:
+            $ref: '#/definitions/PaymentRecordsResponse'
+        403:
+          description: Forbidden - Admin access required
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /admin/dashboard/stats:
+    get:
+      summary: Get dashboard statistics
+      description: Get payment statistics for admin dashboard
+      operationId: getDashboardStats
+      tags:
+        - Admin Operations
+      security:
+        - Bearer: []
+      responses:
+        200:
+          description: Statistics retrieved successfully
+          schema:
+            $ref: '#/definitions/DashboardStatsResponse'
+        403:
+          description: Forbidden - Admin access required
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+definitions:
+  LoginRequest:
+    type: object
+    required:
+      - email
+      - password
+      - userType
+    properties:
+      email:
+        type: string
+        format: email
+        example: john@student.com
+      password:
+        type: string
+        example: student123
+      userType:
+        type: string
+        enum: [student, admin]
+        example: student
+
+  LoginResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+      token:
+        type: string
+      user:
+        $ref: '#/definitions/User'
+
+  CreateStudentRequest:
+    type: object
+    required:
+      - name
+      - email
+      - password
+      - standard
+      - rollNumber
+    properties:
+      name:
+        type: string
+        example: John Doe
+      email:
+        type: string
+        format: email
+        example: john@student.com
+      password:
+        type: string
+        example: student123
+      standard:
+        type: string
+        example: Grade 10
+      rollNumber:
+        type: string
+        example: 2024001
+
+  CreateOrderRequest:
+    type: object
+    required:
+      - feeId
+      - amount
+      - currency
+    properties:
+      feeId:
+        type: string
+        example: fee_123
+      amount:
+        type: number
+        example: 12000
+      currency:
+        type: string
+        example: INR
+
+  VerifyPaymentRequest:
+    type: object
+    required:
+      - razorpayOrderId
+      - razorpayPaymentId
+      - razorpaySignature
+      - feeId
+    properties:
+      razorpayOrderId:
+        type: string
+      razorpayPaymentId:
+        type: string
+      razorpaySignature:
+        type: string
+      feeId:
+        type: string
+
+  User:
+    type: object
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      email:
+        type: string
+      type:
+        type: string
+        enum: [student, admin]
+      standard:
+        type: string
+      rollNumber:
+        type: string
+
+  Fee:
+    type: object
+    properties:
+      id:
+        type: string
+      type:
+        type: string
+      amount:
+        type: number
+      dueDate:
+        type: string
+        format: date
+      status:
+        type: string
+        enum: [pending, paid, overdue]
+      description:
+        type: string
+
+  PaymentRecord:
+    type: object
+    properties:
+      id:
+        type: string
+      studentId:
+        type: string
+      studentName:
+        type: string
+      rollNumber:
+        type: string
+      standard:
+        type: string
+      feeType:
+        type: string
+      amount:
+        type: number
+      dueDate:
+        type: string
+        format: date
+      paidDate:
+        type: string
+        format: date
+      status:
+        type: string
+        enum: [pending, paid, overdue]
+      paymentMethod:
+        type: string
+      transactionId:
+        type: string
+
+  StudentResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+      data:
+        $ref: '#/definitions/User'
+
+  FeesResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+      data:
+        type: array
+        items:
+          $ref: '#/definitions/Fee'
+
+  OrderResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+      orderId:
+        type: string
+      amount:
+        type: number
+      currency:
+        type: string
+      razorpayOrderId:
+        type: string
+
+  PaymentVerificationResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+      message:
+        type: string
+      transactionId:
+        type: string
+
+  PaymentRecordsResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+      data:
+        type: array
+        items:
+          $ref: '#/definitions/PaymentRecord'
+      pagination:
+        $ref: '#/definitions/Pagination'
+
+  DashboardStatsResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+      data:
+        type: object
+        properties:
+          totalStudents:
+            type: integer
+          totalCollected:
+            type: number
+          totalPending:
+            type: number
+          totalOverdue:
+            type: number
+
+  Pagination:
+    type: object
+    properties:
+      page:
+        type: integer
+      limit:
+        type: integer
+      total:
+        type: integer
+      pages:
+        type: integer
+
+  SuccessResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+      message:
+        type: string
+
+  ErrorResponse:
+    type: object
+    properties:
+      success:
+        type: boolean
+        example: false
+      message:
+        type: string
+      code:
+        type: string

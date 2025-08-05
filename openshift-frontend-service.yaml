@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: edupay-frontend-service
+  labels:
+    app: edupay-frontend
+    component: frontend
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8080
+    targetPort: 8080
+    protocol: TCP
+    name: http
+  selector:
+    app: edupay-frontend
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: edupay-frontend-route
+  labels:
+    app: edupay-frontend
+    component: frontend
+spec:
+  to:
+    kind: Service
+    name: edupay-frontend-service
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

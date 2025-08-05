@@ -1,0 +1,69 @@
+product: 1.0.0
+info:
+  name: edupay-payment-api
+  title: EduPay Payment API Product
+  version: 1.0.0
+  description: >-
+    Complete payment processing solution for educational platforms using
+    Razorpay integration. Provides secure order creation and payment handling
+    capabilities.
+  contact:
+    name: EduPay Support Team
+    url: 'https://edupay.com/support'
+    email: support@edupay.com
+  license:
+    name: MIT
+    url: 'https://opensource.org/licenses/MIT'
+
+visibility:
+  view:
+    type: public
+  subscribe:
+    type: authenticated
+
+apis:
+  edupay-backend-api:
+    name: edupay-backend-api:1.0.0
+
+plans:
+  default-plan:
+    title: Default Plan
+    description: Default plan for EduPay Payment API
+    approval: false
+    rate-limits:
+      default:
+        value: 100/1hour
+        hard-limit: false
+    burst-limits:
+      default:
+        value: 10/1minute
+        hard-limit: false
+
+  premium-plan:
+    title: Premium Plan
+    description: Premium plan with higher rate limits for enterprise customers
+    approval: true
+    rate-limits:
+      default:
+        value: 1000/1hour
+        hard-limit: false
+    burst-limits:
+      default:
+        value: 50/1minute
+        hard-limit: false
+
+  developer-plan:
+    title: Developer Plan
+    description: Plan for developers and testing purposes
+    approval: false
+    rate-limits:
+      default:
+        value: 50/1hour
+        hard-limit: false
+    burst-limits:
+      default:
+        value: 5/1minute
+        hard-limit: false
+
+gateways:
+  - datapower-api-gateway

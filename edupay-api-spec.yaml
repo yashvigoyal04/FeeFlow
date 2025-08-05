@@ -1,0 +1,215 @@
+openapi: 3.0.0
+info:
+  title: EduPay Backend API
+  description: Payment processing API for EduPay Platform using Razorpay integration
+  version: 1.0.0
+  contact:
+    name: EduPay Support
+    email: support@edupay.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://edupay-backend-mailpit.apps.6874b89c8a3a4d1edcbc3a95.am1.techzone.ibm.com
+    description: OpenShift Production Server
+  - url: http://localhost:8080
+    description: Local Development Server
+
+paths:
+  /:
+    get:
+      summary: API Root Information
+      description: Returns basic information about the EduPay API
+      operationId: getApiInfo
+      tags:
+        - Information
+      responses:
+        '200':
+          description: API information retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "EduPay Backend API is running!"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  endpoints:
+                    type: object
+                    properties:
+                      health:
+                        type: string
+                        example: "/api/health"
+                      info:
+                        type: string
+                        example: "/api/info"
+                      createOrder:
+                        type: string
+                        example: "/api/create-order (POST)"
+
+  /api/health:
+    get:
+      summary: Health Check
+      description: Returns the health status of the API
+      operationId: healthCheck
+      tags:
+        - Health
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "OK"
+
+  /api/info:
+    get:
+      summary: API Information
+      description: Returns detailed information about the API endpoints and status
+      operationId: getDetailedInfo
+      tags:
+        - Information
+      responses:
+        '200':
+          description: API information retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    example: "EduPay Backend API"
+                  version:
+                    type: string
+                    example: "1.0.0"
+                  status:
+                    type: string
+                    example: "running"
+                  endpoints:
+                    type: object
+                    properties:
+                      health:
+                        type: string
+                        example: "/api/health"
+                      createOrder:
+                        type: string
+                        example: "/api/create-order (POST)"
+                      info:
+                        type: string
+                        example: "/api/info"
+                  deployment:
+                    type: string
+                    example: "OpenShift"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2025-07-23T08:11:33.000Z"
+
+  /api/create-order:
+    post:
+      summary: Create Payment Order
+      description: Creates a new payment order using Razorpay
+      operationId: createOrder
+      tags:
+        - Payments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - amount
+                - currency
+              properties:
+                amount:
+                  type: number
+                  description: Amount in smallest currency unit (e.g., paise for INR)
+                  example: 100
+                  minimum: 1
+                currency:
+                  type: string
+                  description: Currency code
+                  example: "INR"
+                  enum: ["INR", "USD", "EUR", "GBP"]
+                receipt:
+                  type: string
+                  description: Receipt identifier for the order
+                  example: "receipt_001"
+                  maxLength: 40
+                notes:
+                  type: object
+                  description: Additional notes for the order
+                  additionalProperties:
+                    type: string
+                  example:
+                    student_id: "12345"
+                    course: "Mathematics"
+      responses:
+        '200':
+          description: Order created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderId:
+                    type: string
+                    description: Razorpay order ID
+                    example: "order_QwR3ADRzHGPwj3"
+        '400':
+          description: Bad request - missing required fields
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Amount and currency required"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: "Failed to create order"
+
+components:
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message
+        code:
+          type: string
+          description: Error code
+        timestamp:
+          type: string
+          format: date-time
+          description: Error timestamp
+
+tags:
+  - name: Health
+    description: Health check endpoints
+  - name: Information
+    description: API information endpoints
+  - name: Payments
+    description: Payment processing endpoints
+
+security: []
+
+externalDocs:
+  description: EduPay Platform Documentation
+  url: https://github.com/edupay/docs

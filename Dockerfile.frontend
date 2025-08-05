@@ -1,0 +1,34 @@
+# EduPay Frontend - Simple build for OpenShift
+FROM node:18-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install all dependencies (including dev dependencies for build)
+RUN npm ci
+
+# Copy source code
+COPY . .
+
+# Build the application
+RUN npm run build
+
+# Create non-root user for security
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nextjs -u 1001
+
+# Install express for serving static files (as root before switching user)
+RUN npm install express
+
+# Change ownership and switch to non-root user
+RUN chown -R nextjs:nodejs /app
+USER nextjs
+
+# Expose port 8080 (OpenShift standard)
+EXPOSE 8080
+
+# Start the application
+CMD ["node", "server.js"]

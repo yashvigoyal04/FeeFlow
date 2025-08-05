@@ -1,0 +1,113 @@
+apiVersion: v1
+kind: Template
+metadata:
+  name: edupay-platform
+  annotations:
+    description: "EduPay Student Fee Payment Platform"
+    tags: "nodejs,react,payment,education"
+objects:
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: edupay-platform
+    labels:
+      app: edupay-platform
+  spec:
+    replicas: 2
+    selector:
+      matchLabels:
+        app: edupay-platform
+    template:
+      metadata:
+        labels:
+          app: edupay-platform
+      spec:
+        containers:
+        - name: edupay-platform
+          image: ${IMAGE_NAME}:${IMAGE_TAG}
+          ports:
+          - containerPort: 3000
+          env:
+          - name: NODE_ENV
+            value: "production"
+          - name: RAZORPAY_KEY_ID
+            valueFrom:
+              secretKeyRef:
+                name: razorpay-secrets
+                key: key-id
+          - name: RAZORPAY_KEY_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: razorpay-secrets
+                key: key-secret
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+- apiVersion: v1
+  kind: Service
+  metadata:
+    name: edupay-platform-service
+    labels:
+      app: edupay-platform
+  spec:
+    selector:
+      app: edupay-platform
+    ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+    type: ClusterIP
+- apiVersion: route.openshift.io/v1
+  kind: Route
+  metadata:
+    name: edupay-platform-route
+    labels:
+      app: edupay-platform
+  spec:
+    to:
+      kind: Service
+      name: edupay-platform-service
+    port:
+      targetPort: 3000
+    tls:
+      termination: edge
+      insecureEdgeTerminationPolicy: Redirect
+- apiVersion: v1
+  kind: Secret
+  metadata:
+    name: razorpay-secrets
+  type: Opaque
+  data:
+    key-id: ${RAZORPAY_KEY_ID_BASE64}
+    key-secret: ${RAZORPAY_KEY_SECRET_BASE64}
+parameters:
+- name: IMAGE_NAME
+  description: "Container image name"
+  value: "edupay-platform"
+  required: true
+- name: IMAGE_TAG
+  description: "Container image tag"
+  value: "latest"
+  required: true
+- name: RAZORPAY_KEY_ID_BASE64
+  description: "Base64 encoded Razorpay Key ID"
+  required: true
+- name: RAZORPAY_KEY_SECRET_BASE64
+  description: "Base64 encoded Razorpay Key Secret"
+  required: true

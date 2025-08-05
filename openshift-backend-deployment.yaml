@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edupay-backend
+  labels:
+    app: edupay-backend
+    component: backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: edupay-backend
+  template:
+    metadata:
+      labels:
+        app: edupay-backend
+        component: backend
+    spec:
+      containers:
+      - name: edupay-backend
+        image: image-registry.openshift-image-registry.svc:5000/mailpit/edupay-backend:latest
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+        env:
+        - name: PORT
+          value: "8080"
+        - name: NODE_ENV
+          value: "production"
+        - name: RAZORPAY_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: razorpay-secrets
+              key: key-id
+        - name: RAZORPAY_KEY_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: razorpay-secrets
+              key: key-secret
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        securityContext:
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: edupay-backend-service
+  labels:
+    app: edupay-backend
+spec:
+  selector:
+    app: edupay-backend
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+    protocol: TCP
+  type: ClusterIP
+
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: edupay-backend-route
+  labels:
+    app: edupay-backend
+spec:
+  to:
+    kind: Service
+    name: edupay-backend-service
+  port:
+    targetPort: 8080
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: razorpay-secrets
+type: Opaque
+data:
+  # Base64 encoded values - replace with your actual encoded keys
+  key-id: cnpwX3Rlc3RfYUVWWHRIa00ySW4wYUo=  # rzp_test_aEVXtHkM2In0aJ
+  key-secret: eW91cl9rZXlfc2VjcmV0X2hlcmU=      # your_key_secret_here

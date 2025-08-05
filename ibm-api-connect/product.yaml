@@ -1,0 +1,84 @@
+product: 1.0.0
+info:
+  name: edupay-platform
+  title: EduPay Platform Product
+  version: 1.0.0
+  description: Student fee payment platform product for IBM API Connect
+  contact:
+    name: EduPay Support
+    email: support@edupay.com
+    url: https://edupay.com/support
+
+apis:
+  edupay-api:
+    $ref: edupay-api.yaml
+
+visibility:
+  view:
+    type: public
+  subscribe:
+    type: authenticated
+
+plans:
+  default-plan:
+    title: Default Plan
+    description: Default plan for EduPay Platform API
+    approval: false
+    rate-limits:
+      default:
+        value: 100/hour
+        hard-limit: false
+    apis:
+      edupay-api:
+        operations:
+          - operation: loginUser
+            path: /auth/login
+          - operation: logoutUser
+            path: /auth/logout
+          - operation: createStudent
+            path: /students
+          - operation: getStudentFees
+            path: /students/{studentId}/fees
+          - operation: createPaymentOrder
+            path: /payments/create-order
+          - operation: verifyPayment
+            path: /payments/verify
+          - operation: getAllPayments
+            path: /admin/payments
+          - operation: getDashboardStats
+            path: /admin/dashboard/stats
+
+  premium-plan:
+    title: Premium Plan
+    description: Premium plan with higher rate limits
+    approval: true
+    rate-limits:
+      default:
+        value: 1000/hour
+        hard-limit: false
+    apis:
+      edupay-api:
+        operations:
+          - operation: loginUser
+            path: /auth/login
+          - operation: logoutUser
+            path: /auth/logout
+          - operation: createStudent
+            path: /students
+          - operation: getStudentFees
+            path: /students/{studentId}/fees
+          - operation: createPaymentOrder
+            path: /payments/create-order
+          - operation: verifyPayment
+            path: /payments/verify
+          - operation: getAllPayments
+            path: /admin/payments
+          - operation: getDashboardStats
+            path: /admin/dashboard/stats
+
+gateways:
+  - datapower-api-gateway
+
+published: true
+deprecated: false
+retired: false

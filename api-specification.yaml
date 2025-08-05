@@ -1,0 +1,424 @@
+openapi: 3.0.0
+info:
+  title: EduPay Platform API
+  description: API for student fee payment platform with Razorpay integration
+  version: 1.0.0
+  contact:
+    name: EduPay Support
+    email: support@edupay.com
+
+servers:
+  - url: https://api.edupay.com/v1
+    description: Production server
+  - url: https://staging-api.edupay.com/v1
+    description: Staging server
+
+paths:
+  /auth/login:
+    post:
+      summary: User login
+      description: Authenticate user (student or admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: john@student.com
+                password:
+                  type: string
+                  example: student123
+                userType:
+                  type: string
+                  enum: [student, admin]
+                  example: student
+              required:
+                - email
+                - password
+                - userType
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  token:
+                    type: string
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/logout:
+    post:
+      summary: User logout
+      description: Logout current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logout successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+
+  /students/{studentId}/fees:
+    get:
+      summary: Get student fees
+      description: Retrieve all fees for a specific student
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, paid, overdue]
+      responses:
+        '200':
+          description: Fees retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Fee'
+
+  /payments/create-order:
+    post:
+      summary: Create payment order
+      description: Create a new payment order with Razorpay
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                feeId:
+                  type: string
+                  example: fee_123
+                amount:
+                  type: number
+                  example: 12000
+                currency:
+                  type: string
+                  example: INR
+              required:
+                - feeId
+                - amount
+                - currency
+      responses:
+        '200':
+          description: Order created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  orderId:
+                    type: string
+                  amount:
+                    type: number
+                  currency:
+                    type: string
+                  razorpayOrderId:
+                    type: string
+
+  /payments/verify:
+    post:
+      summary: Verify payment
+      description: Verify payment with Razorpay
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                razorpayOrderId:
+                  type: string
+                razorpayPaymentId:
+                  type: string
+                razorpaySignature:
+                  type: string
+                feeId:
+                  type: string
+              required:
+                - razorpayOrderId
+                - razorpayPaymentId
+                - razorpaySignature
+                - feeId
+      responses:
+        '200':
+          description: Payment verified successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  transactionId:
+                    type: string
+
+  /admin/payments:
+    get:
+      summary: Get all payment records
+      description: Retrieve all payment records (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, paid, overdue]
+        - name: standard
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Payment records retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PaymentRecord'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+
+  /admin/dashboard/stats:
+    get:
+      summary: Get dashboard statistics
+      description: Get payment statistics for admin dashboard
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Statistics retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      totalStudents:
+                        type: integer
+                      totalCollected:
+                        type: number
+                      totalPending:
+                        type: number
+                      totalOverdue:
+                        type: number
+                      recentPayments:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PaymentRecord'
+
+  /fees/standards/{standard}:
+    get:
+      summary: Get fee structure by standard
+      description: Get fee structure for a specific standard
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: standard
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "Grade 10"
+      responses:
+        '200':
+          description: Fee structure retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      standard:
+                        type: string
+                      fees:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            type:
+                              type: string
+                            amount:
+                              type: number
+                            description:
+                              type: string
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        type:
+          type: string
+          enum: [student, admin]
+        standard:
+          type: string
+        rollNumber:
+          type: string
+
+    Fee:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        amount:
+          type: number
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [pending, paid, overdue]
+        description:
+          type: string
+        studentId:
+          type: string
+
+    PaymentRecord:
+      type: object
+      properties:
+        id:
+          type: string
+        studentId:
+          type: string
+        studentName:
+          type: string
+        rollNumber:
+          type: string
+        standard:
+          type: string
+        feeType:
+          type: string
+        amount:
+          type: number
+        dueDate:
+          type: string
+          format: date
+        paidDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [pending, paid, overdue]
+        paymentMethod:
+          type: string
+        transactionId:
+          type: string
+        razorpayOrderId:
+          type: string
+        razorpayPaymentId:
+          type: string
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        pages:
+          type: integer
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        code:
+          type: string
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - bearerAuth: []

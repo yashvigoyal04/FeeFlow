@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edupay-frontend
+  labels:
+    app: edupay-frontend
+    component: frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: edupay-frontend
+  template:
+    metadata:
+      labels:
+        app: edupay-frontend
+        component: frontend
+    spec:
+      containers:
+      - name: edupay-frontend
+        image: edupay-frontend:latest
+        ports:
+        - containerPort: 8080
+          protocol: TCP
+        env:
+        - name: PORT
+          value: "8080"
+        - name: VITE_BACKEND_URL
+          value: "https://edupay-backend-route-mailpit.apps.6874b89c8a3a4d1edcbc3a95.am1.techzone.ibm.com"
+        - name: VITE_RAZORPAY_KEY
+          value: "rzp_test_aEVXtHkM2In0aJ"
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+            - ALL
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: edupay-frontend-service
+  labels:
+    app: edupay-frontend
+spec:
+  selector:
+    app: edupay-frontend
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+    protocol: TCP
+  type: ClusterIP
+
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: edupay-frontend-route
+  labels:
+    app: edupay-frontend
+spec:
+  to:
+    kind: Service
+    name: edupay-frontend-service
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+  wildcardPolicy: None

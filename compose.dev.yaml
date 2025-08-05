@@ -1,0 +1,54 @@
+# Docker Compose configuration for EduPay Platform - Development Mode
+# This configuration enables hot reloading and development features
+
+services:
+  # Frontend service (React/Vite) - Development Mode
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: build  # Use build stage for development
+    container_name: edupay-frontend-dev
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=http://localhost:5001
+    ports:
+      - "3000:5173"
+    volumes:
+      # Mount source code for hot reloading
+      - ./src:/usr/src/app/src
+      - ./public:/usr/src/app/public
+      - ./index.html:/usr/src/app/index.html
+      - ./vite.config.ts:/usr/src/app/vite.config.ts
+      - ./tsconfig.json:/usr/src/app/tsconfig.json
+      - ./tailwind.config.js:/usr/src/app/tailwind.config.js
+      - ./postcss.config.js:/usr/src/app/postcss.config.js
+    command: npm run dev -- --host 0.0.0.0 --port 5173
+    depends_on:
+      - backend
+    networks:
+      - edupay-network
+
+  # Backend service (Node.js/Express) - Development Mode
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: edupay-backend-dev
+    environment:
+      - NODE_ENV=development
+    ports:
+      - "5001:5001"
+    volumes:
+      # Mount source code for hot reloading
+      - ./server:/app
+      - /app/node_modules  # Exclude node_modules from volume mount
+    env_file:
+      - ./server/.env
+    command: npm run dev
+    networks:
+      - edupay-network
+
+networks:
+  edupay-network:
+    driver: bridge
